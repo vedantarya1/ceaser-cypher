@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cipher Vault | Final Test</title>
+
+<style>
+body {
+    margin: 0;
+    background: #050505;
+    color: #ffcc00;
+    font-family: "Courier New", monospace;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        rgba(255,255,255,0.02) 0px,
+        rgba(255,255,255,0.02) 1px,
+        transparent 2px,
+        transparent 4px
+    );
+    opacity: 0.12;
+}
+
+.hidden { display: none !important; }
+
+.glow {
+    text-shadow:
+        0 0 4px rgba(255,204,0,0.6),
+        0 0 8px rgba(255,204,0,0.3);
+}
+
+.panel {
+    border: 1px solid rgba(255,204,0,0.5);
+    padding: 18px;
+    background: rgba(20,20,20,0.6);
+}
+
+/* TIMER */
+.timer {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    padding: 8px 10px;
+    border: 2px solid;
+    background: rgba(0,0,0,0.75);
+}
+.timer.safe { color: #00ff88; border-color: rgba(0,255,136,0.9); }
+.timer.danger { color: #ff4444; border-color: rgba(255,68,68,0.9); }
+
+/* START SCREEN */
+#start-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.start-layout {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 30px;
+}
+
+.goal-panel, .rules-panel { width: 320px; }
+
+.goal-grid {
+    width: 180px;
+    height: 180px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    margin: 12px auto 0;
+    border: 1px solid rgba(255,204,0,0.6);
+    padding: 3px;
+}
+
+.goal-tile {
+    background: #0f0f0f;
+    border: 1px solid rgba(255,204,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+}
+
+#start-btn {
+    margin-top: 40px;
+    padding: 16px 40px;
+    border: 2px solid rgba(255,204,0,0.8);
+    background: transparent;
+    color: #ffcc00;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+}
+
+/* PUZZLE */
+#puzzle-container { text-align: center; padding: 40px 20px; }
+
+#puzzle-board {
+    width: 360px;
+    height: 360px;
+    margin: 30px auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    border: 2px solid rgba(255,204,0,0.6);
+    padding: 4px;
+}
+
+.tile {
+    font-size: 2.2rem;
+    color: white;
+    background: #111;
+    border: 1px solid rgba(255,204,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.empty { background: #000; border: 1px dashed #333; cursor: default; }
+
+/* TERMINAL */
+#terminal-container {
+    width: 90%;
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 30px;
+    border: 2px solid rgba(255,204,0,0.6);
+    background: linear-gradient(180deg, #0b0b0b, #050505);
+}
+
+#header-bar {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    color: #ff6666;
+    font-size: 0.85rem;
+}
+
+#ribbon {
+    width: fit-content;
+    margin: auto;
+    padding: 6px 16px;
+    border: 1px solid #ff0000;
+    color: #ff0000;
+    transform: skewX(-10deg);
+    margin-bottom: 25px;
+}
+
+#main-title {
+    text-align: center;
+    font-size: 2.5rem;
+    margin-bottom: 25px;
+}
+
+.panel-title { margin-bottom: 10px; letter-spacing: 2px; font-size: 0.8rem; }
+
+#cipher-text {
+    font-size: 2rem;
+    color: #ffffff;
+    letter-spacing: 6px;
+}
+
+#decryption-input {
+    width: 100%;
+    padding: 14px;
+    background: #0d0d0d;
+    border: 1px solid rgba(255,204,0,0.6);
+    color: #ffcc00;
+}
+
+#verify-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px;
+    border: 2px solid rgba(255,204,0,0.7);
+    background: transparent;
+    color: #ffcc00;
+    cursor: pointer;
+}
+
+#result-message { margin-top: 15px; display: none; }
+.error { color: #ff3333; }
+
+.cipher-ref { white-space: pre; color: #ffffff; }
+
+/* END SCREENS */
+#success-screen, #lock-screen, #fail-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #111 0%, #000 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.success-core { text-align: center; color: #00ff99; }
+.lock-core { text-align: center; color: #ff3333; }
+</style>
+</head>
+
+<body>
+
+<div class="timer hidden safe" id="timer">TIME LEFT: 06:30</div>
+
+<div id="start-screen">
+    <h1 class="glow">FINAL TEST INITIALIZED</h1>
+
+    <div class="start-layout">
+        <div class="panel goal-panel">
+            <h3>GOAL STATE</h3>
+            <div class="goal-grid">
+                <div class="goal-tile">1</div><div class="goal-tile">2</div><div class="goal-tile">3</div>
+                <div class="goal-tile">4</div><div class="goal-tile">5</div><div class="goal-tile">6</div>
+                <div class="goal-tile">7</div><div class="goal-tile">8</div><div class="goal-tile"></div>
+            </div>
+        </div>
+
+        <div class="panel rules-panel">
+            <h3>RULES</h3>
+            <p>
+                • ONLY ADJACENT TILES MOVE.<br><br>
+                • MATCH THE GRID EXACTLY.<br><br>
+                • SOLVING UNLOCKS THE TERMINAL.<br><br>
+                • ONLY 2 ATTEMPTS FOR DECRYPTION.<br><br>
+                • TOTAL TIME: 6:30.
+            </p>
+        </div>
+    </div>
+
+    <button id="start-btn">START THE FINAL TEST</button>
+</div>
+
+<div id="puzzle-container" class="hidden">
+    <h1 class="glow">REASSEMBLE THE INTERFACE</h1>
+    <div id="puzzle-board"></div>
+</div>
+
+<div id="terminal-container" class="hidden">
+    <div id="header-bar">
+        <div>🔴 SECURE CHANNEL ACTIVE</div>
+        <div id="clock"></div>
+    </div>
+
+    <div id="ribbon">⚠ TOP SECRET // EYES ONLY ⚠</div>
+    <div id="main-title">CAESAR CIPHER TERMINAL</div>
+
+    <div class="panel">
+        <div class="panel-title">ENCRYPTED TRANSMISSION</div>
+        <div id="cipher-text"></div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">CIPHER ALPHABET REFERENCE</div>
+        <div class="cipher-ref">
+PLAIN :  A B C D E F G H I J K L M N O P Q R S T U V W X Y Z
+CIPHER:  B C D E F G H I J K L M N O P Q R S T U V W X Y Z A
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">DECRYPTION ATTEMPT</div>
+        <input id="decryption-input" placeholder="ENTER PLAIN TEXT" />
+        <button id="verify-btn">VERIFY DECRYPTION</button>
+        <div id="result-message"></div>
+    </div>
+</div>
+
+<div id="success-screen" class="hidden">
+    <div class="success-core">
+        <h1>CONGRATULATIONS</h1>
+        <p>YOU HAVE SUCCESSFULLY ESCAPED</p>
+    </div>
+</div>
+
+<div id="lock-screen" class="hidden">
+    <div class="lock-core">
+        <h1>SYSTEM LOCKED</h1>
+        <p>UNABLE TO ESCAPE</p>
+    </div>
+</div>
+
+<div id="fail-screen" class="hidden">
+    <div class="lock-core">
+        <h1>TIME EXPIRED</h1>
+        <p>ACCESS DENIED</p>
+    </div>
+</div>
+
+<script>
+/* CLOCK */
+function updateClock() {
+    document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* TIMER */
+let timeLeft = 390;
+let timerInterval = null;
+
+function startTimer() {
+    const t = document.getElementById("timer");
+    t.classList.remove("hidden");
+    updateTimer();
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimer();
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            endFail();
+        }
+    }, 1000);
+}
+
+function updateTimer() {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const s = String(timeLeft % 60).padStart(2, "0");
+    const t = document.getElementById("timer");
+    t.textContent = `TIME LEFT: ${m}:${s}`;
+
+    if (timeLeft <= 120) {
+        t.classList.remove("safe");
+        t.classList.add("danger");
+    } else {
+        t.classList.remove("danger");
+        t.classList.add("safe");
+    }
+}
+
+function endFail() {
+    document.getElementById("puzzle-container").classList.add("hidden");
+    document.getElementById("terminal-container").classList.add("hidden");
+    document.getElementById("fail-screen").classList.remove("hidden");
+}
+
+/* PUZZLE */
+let tiles = [...Array(8).keys()].map(n => n + 1);
+tiles.push("");
+
+function shuffle(arr) {
+    let a = [...arr];
+    let ok = false;
+    while (!ok) {
+        a.sort(() => Math.random() - 0.5);
+        ok = checkSolvable(a);
+    }
+    return a;
+}
+
+function checkSolvable(arr) {
+    let inv = 0;
+    for (let i = 0; i < 9; i++) {
+        for (let j = i + 1; j < 9; j++) {
+            if (arr[i] && arr[j] && arr[i] > arr[j]) inv++;
+        }
+    }
+    return inv % 2 === 0;
+}
+
+const puzzleBoard = document.getElementById("puzzle-board");
+
+function renderPuzzle() {
+    puzzleBoard.innerHTML = "";
+    tiles.forEach((v, i) => {
+        const d = document.createElement("div");
+        d.className = "tile" + (v === "" ? " empty" : "");
+        if (v !== "") {
+            d.textContent = v;
+            d.onclick = () => moveTile(i);
+        }
+        puzzleBoard.appendChild(d);
+    });
+}
+
+function moveTile(i) {
+    const e = tiles.indexOf("");
+    const p = [e-1, e+1, e-3, e+3];
+    if (p.includes(i)) {
+        [tiles[i], tiles[e]] = [tiles[e], tiles[i]];
+        renderPuzzle();
+        checkSolved();
+    }
+}
+
+function checkSolved() {
+    if (tiles.join(",") === "1,2,3,4,5,6,7,8,") {
+        document.getElementById("puzzle-container").classList.add("hidden");
+        document.getElementById("terminal-container").classList.remove("hidden");
+    }
+}
+
+tiles = shuffle(tiles);
+renderPuzzle();
+
+/* CIPHER */
+const phrases = [
+    "YOU GUESSED IT",
+    "YOU CRACKED IT",
+    "YOU ESCAPED IT",
+    "YOU NAILED IT",
+    "YOU SOLVED IT",
+    "YOU EVADED IT"
+];
+
+function caesarEncrypt(t) {
+    return t.split("").map(c => {
+        if (c === " ") return " ";
+        return String.fromCharCode(((c.charCodeAt(0)-65+1)%26)+65);
+    }).join("");
+}
+
+document.getElementById("cipher-text").textContent =
+    caesarEncrypt(phrases[Math.floor(Math.random() * phrases.length)]);
+
+/* EVENTS */
+document.getElementById("start-btn").onclick = () => {
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("puzzle-container").classList.remove("hidden");
+    startTimer();
+};
+
+let attempts = 0;
+
+document.getElementById("verify-btn").addEventListener("click", async () => {
+    const guess = document.getElementById("decryption-input").value;
+    const res = await fetch("http://localhost:3000/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guess })
+    });
+
+    const data = await res.json();
+    const msg = document.getElementById("result-message");
+
+    if (data.success) {
+        clearInterval(timerInterval);
+        document.getElementById("terminal-container").classList.add("hidden");
+        document.getElementById("success-screen").classList.remove("hidden");
+    } else {
+        attempts++;
+        msg.style.display = "block";
+        msg.className = "error";
+        msg.textContent = `INCORRECT KEY (${attempts}/2)`;
+
+        if (attempts >= 2) {
+            clearInterval(timerInterval);
+            document.getElementById("terminal-container").classList.add("hidden");
+            document.getElementById("lock-screen").classList.remove("hidden");
+        }
+    }
+});
+</script>
+
+</body>
+</html>
